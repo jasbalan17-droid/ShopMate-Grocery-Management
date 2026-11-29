@@ -1,0 +1,56 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-head">
+    <h2>Add New Supplier</h2>
+    <a href="{{ url_for('suppliers') }}" class="btn">
+        Back to Suppliers
+    </a>
+</div>
+
+<div class="card">
+    <form method="POST">
+
+        <label>Supplier Name *</label>
+        <input
+            type="text"
+            name="name"
+            placeholder="Enter supplier name"
+            maxlength="100"
+            required
+        >
+
+        <label>Phone Number *</label>
+        <input
+            type="tel"
+            name="phone"
+            placeholder="Enter phone number"
+            maxlength="20"
+            required
+        >
+
+        <label>Email Address</label>
+        <input
+            type="email"
+            name="email"
+            placeholder="Enter email address"
+            maxlength="100"
+        >
+
+        <label>Address</label>
+        <textarea
+            name="address"
+            placeholder="Enter supplier address"
+            maxlength="200"
+        ></textarea>
+
+        <button type="submit" class="btn">
+            Save Supplier
+        </button>
+
+    </form>
+</div>
+
+{% endblock %}

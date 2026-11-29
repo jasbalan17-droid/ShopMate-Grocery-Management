@@ -11,6 +11,16 @@ from flask import (
     flash
 )
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import (
+    LoginManager,
+    UserMixin,
+    login_user,
+    logout_user,
+    login_required,
+    current_user
+)
+
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # ---------------- APP CONFIGURATION ----------------
 
@@ -42,6 +52,29 @@ if database_url.startswith("sqlite"):
     }
 
 db = SQLAlchemy(app)
+# ---------------- LOGIN CONFIGURATION ----------------
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = "login"
+login_manager.login_message = "Please log in to access ShopMate."
+# ---------------- USER DATABASE ----------------
+
+class User(UserMixin, db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(200), nullable=False)
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, int(user_id))
 
 # ---------------- PRODUCT DATABASE ----------------
 
@@ -50,6 +83,8 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
     name = db.Column(db.String(100), nullable=False)
+    
+    barcode = db.Column(db.String(50), unique=True, nullable=True)
 
     category = db.Column(db.String(50))
 
@@ -81,14 +116,35 @@ class Product(db.Model):
             return "Fresh"
 
 # ---------------- BILL DATABASE ----------------
+# ---------------- SUPPLIER MODEL ----------------
 
-class Sale(db.Model):
-
+class Supplier(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-
+    name = db.Column(db.String(100), nullable=False)
+    phone = db.Column(db.String(20), nullable=False)
+    email = db.Column(db.String(100))
+    address = db.Column(db.String(200))
     created_at = db.Column(db.DateTime, default=datetime.now)
 
+# ---------------- EXPENSE MODEL ----------------
+
+class Expense(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    category = db.Column(db.String(50), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    expense_date = db.Column(db.Date, default=date.today)
+    notes = db.Column(db.String(200))
+
+
+# ---------------- SALE MODEL ----------------
+
+class Sale(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
     total = db.Column(db.Float, nullable=False, default=0)
+    customer_name = db.Column(db.String(100), nullable=True)
+    customer_phone = db.Column(db.String(15), nullable=True)
 
     items = db.relationship(
         "SaleItem",
@@ -120,6 +176,79 @@ class SaleItem(db.Model):
 with app.app_context():
     db.create_all()
 
+# ---------------- ADMIN ACCOUNT SETUP ----------------
+
+@app.route("/setup", methods=["GET", "POST"])
+def setup():
+
+    # Allow setup only when no account exists
+    if User.query.first():
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or len(password) < 8:
+            flash("Enter a username and password with at least 8 characters.")
+            return render_template("setup.html")
+
+        user = User(username=username)
+        user.set_password(password)
+
+        db.session.add(user)
+        db.session.commit()
+
+        flash("Admin account created! Please log in.")
+        return redirect(url_for("login"))
+
+    return render_template("setup.html")
+
+# ---------------- LOGIN ROUTE ----------------
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        user = User.query.filter_by(username=username).first()
+
+        if user and user.check_password(password):
+            login_user(user)
+            flash("Login successful!")
+            return redirect(url_for("dashboard"))
+
+        flash("Invalid username or password.")
+
+    return render_template("login.html")
+
+
+# ---------------- LOGOUT ROUTE ----------------
+
+@app.route("/logout")
+@login_required
+def logout():
+
+    logout_user()
+    flash("You have logged out successfully.")
+
+    return redirect(url_for("login"))
+# ---------------- LOGIN PROTECTION ----------------
+
+@app.before_request
+def require_login():
+
+    allowed_pages = ["login", "setup", "static"]
+
+    if request.endpoint not in allowed_pages:
+        if not current_user.is_authenticated:
+            return redirect(url_for("login"))
+
 
 
 # ---------------- DASHBOARD ----------------
@@ -127,6 +256,7 @@ with app.app_context():
 @app.route("/")
 def home():
     return render_template("home.html")
+
 
 
 @app.route("/dashboard")
@@ -140,6 +270,19 @@ def dashboard():
         p for p in items
         if p.stock <= p.min_stock
     ]
+
+    restock_suggestions = []
+
+    for product in low_stock:
+        suggested_quantity = max(
+            (product.min_stock * 2) - product.stock,
+            product.min_stock
+        )
+
+        restock_suggestions.append({
+            "product": product,
+            "suggested_quantity": suggested_quantity
+        })
 
     expired = [
         p for p in items
@@ -155,9 +298,11 @@ def dashboard():
         "dashboard.html",
         total_products=total_products,
         low_stock=low_stock,
+        restock_suggestions=restock_suggestions,
         expired=expired,
         sell_soon=sell_soon
     )
+
 
 
 # ---------------- VIEW PRODUCTS ----------------
@@ -172,7 +317,6 @@ def products():
         products=items
     )
 
-
 # ---------------- ADD PRODUCT ----------------
 
 @app.route("/products/add", methods=["GET", "POST"])
@@ -181,17 +325,13 @@ def add_product():
     if request.method == "POST":
 
         name = request.form.get("name", "").strip()
-
+        barcode = request.form.get("barcode", "").strip() or None
         category = request.form.get("category", "").strip()
-
         expiry_raw = request.form.get("expiry_date", "").strip()
 
         try:
-
             price = float(request.form.get("price", ""))
-
             stock = int(request.form.get("stock", ""))
-
             min_stock = int(request.form.get("min_stock") or 5)
 
             expiry = (
@@ -200,19 +340,20 @@ def add_product():
             )
 
         except ValueError:
-
             flash("Please enter valid product details.")
-
             return render_template("add_product.html")
 
         if not name or price <= 0 or stock < 0 or min_stock < 0:
-
             flash("Enter a valid name, positive price and valid stock.")
+            return render_template("add_product.html")
 
+        if barcode and Product.query.filter_by(barcode=barcode).first():
+            flash("This barcode already belongs to another product.")
             return render_template("add_product.html")
 
         product = Product(
             name=name,
+            barcode=barcode,
             category=category,
             price=price,
             stock=stock,
@@ -221,14 +362,14 @@ def add_product():
         )
 
         db.session.add(product)
-
         db.session.commit()
 
         flash("Product added successfully!")
-
         return redirect(url_for("products"))
 
     return render_template("add_product.html")
+
+# ---------------- EDIT PRODUCT ----------------
 
 
 # ---------------- EDIT PRODUCT ----------------
@@ -241,17 +382,13 @@ def edit_product(product_id):
     if request.method == "POST":
 
         name = request.form.get("name", "").strip()
-
+        barcode = request.form.get("barcode", "").strip() or None
         category = request.form.get("category", "").strip()
-
         expiry_raw = request.form.get("expiry_date", "").strip()
 
         try:
-
             price = float(request.form.get("price", ""))
-
             stock = int(request.form.get("stock", ""))
-
             min_stock = int(request.form.get("min_stock") or 5)
 
             expiry = (
@@ -260,45 +397,49 @@ def edit_product(product_id):
             )
 
         except ValueError:
-
             flash("Please enter valid product details.")
-
             return render_template(
                 "edit_product.html",
                 product=product
             )
 
         if not name or price <= 0 or stock < 0 or min_stock < 0:
-
             flash("Enter a valid name, positive price and valid stock.")
+            return render_template(
+                "edit_product.html",
+                product=product
+            )
 
+        existing_barcode = Product.query.filter(
+            Product.barcode == barcode,
+            Product.id != product.id
+        ).first() if barcode else None
+
+        if existing_barcode:
+            flash("This barcode already belongs to another product.")
             return render_template(
                 "edit_product.html",
                 product=product
             )
 
         product.name = name
-
+        product.barcode = barcode
         product.category = category
-
         product.price = price
-
         product.stock = stock
-
         product.min_stock = min_stock
-
         product.expiry_date = expiry
 
         db.session.commit()
 
         flash("Product updated successfully!")
-
         return redirect(url_for("products"))
 
     return render_template(
         "edit_product.html",
         product=product
     )
+
 
 
 # ---------------- DELETE PRODUCT ----------------
@@ -595,15 +736,113 @@ def stock_prediction():
         predictions=predictions
     )
 
+    # ---------------- SUPPLIER ROUTES ----------------
+
+@app.route("/suppliers")
+def suppliers():
+    all_suppliers = Supplier.query.order_by(Supplier.name).all()
+    return render_template("suppliers.html", suppliers=all_suppliers)
+
+
+@app.route("/suppliers/add", methods=["GET", "POST"])
+def add_supplier():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        email = request.form.get("email", "").strip()
+        address = request.form.get("address", "").strip()
+
+        if not name or not phone:
+            flash("Supplier name and phone are required.")
+            return redirect(url_for("add_supplier"))
+
+        supplier = Supplier(
+            name=name,
+            phone=phone,
+            email=email or None,
+            address=address or None
+        )
+
+        db.session.add(supplier)
+        db.session.commit()
+
+        flash("Supplier added successfully!")
+        return redirect(url_for("suppliers"))
+
+    return render_template("add_supplier.html")
+
+
+# ---------------- CREATE DATABASE TABLES ----------------
+
+with app.app_context():
+    db.create_all()
+
+# ---------------- EXPENSE ROUTES ----------------
+
+@app.route("/expenses")
+def expenses():
+    all_expenses = Expense.query.order_by(
+        Expense.expense_date.desc()
+    ).all()
+
+    total_expenses = sum(
+        expense.amount for expense in all_expenses
+    )
+
+    return render_template(
+        "expenses.html",
+        expenses=all_expenses,
+        total_expenses=total_expenses
+    )
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        category = request.form.get("category", "").strip()
+        amount = request.form.get("amount", "").strip()
+        expense_date = request.form.get("expense_date", "").strip()
+        notes = request.form.get("notes", "").strip()
+
+        if not title or not category or not amount:
+            flash("Please fill in all required fields.")
+            return redirect(url_for("add_expense"))
+
+        try:
+            amount = float(amount)
+            if amount <= 0:
+                raise ValueError
+        except ValueError:
+            flash("Please enter a valid amount greater than zero.")
+            return redirect(url_for("add_expense"))
+
+        selected_date = (
+            datetime.strptime(expense_date, "%Y-%m-%d").date()
+            if expense_date else date.today()
+        )
+
+        expense = Expense(
+            title=title,
+            category=category,
+            amount=amount,
+            expense_date=selected_date,
+            notes=notes or None
+        )
+
+        db.session.add(expense)
+        db.session.commit()
+
+        flash("Expense added successfully!")
+        return redirect(url_for("expenses"))
+
+    return render_template("add_expense.html")
+
 
 
 # ---------------- RUN APPLICATION ----------------
 
-
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
-
     app.run(
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 5000)),

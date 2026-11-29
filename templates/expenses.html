@@ -1,0 +1,45 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-head">
+    <h2>Expense Tracking</h2>
+    <a href="{{ url_for('add_expense') }}" class="btn">+ Add Expense</a>
+</div>
+
+<div class="card">
+    <h3>Total Expenses: ₹{{ "%.2f"|format(total_expenses) }}</h3>
+</div>
+
+<div class="card">
+    {% if expenses %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Expense</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.expense_date }}</td>
+                    <td>{{ expense.title }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>₹{{ "%.2f"|format(expense.amount) }}</td>
+                    <td>{{ expense.notes or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No expenses recorded yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

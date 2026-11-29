@@ -11,7 +11,59 @@
     <p style="color: green; font-weight: bold;">{{ message }}</p>
 {% endfor %}
 
+<!-- BARCODE SCANNER -->
+<h2>Barcode Scanner</h2>
+
+<div class="scanner-section">
+    <button type="button" id="startScanner">
+        Start Camera Scanner
+    </button>
+
+    <button type="button" id="stopScanner" style="display:none;">
+        Stop Scanner
+    </button>
+
+    <div id="reader"
+     style="width:100%; max-width:450px; min-height:300px;
+            margin-top:15px; background:#151f30;
+            border:2px solid #20c982; border-radius:12px;
+            overflow:hidden;">
+</div>
+
+    <p id="scanMessage">Click Start Camera Scanner to begin.</p>
+</div>
+
+<hr>
+
 <form method="POST" id="billingForm">
+
+    <!-- CUSTOMER DETAILS -->
+
+    <h2>Customer Details</h2>
+
+    <div class="form-group">
+        <label for="customer_name">Customer Name</label>
+        <input
+            type="text"
+            id="customer_name"
+            name="customer_name"
+            placeholder="Enter customer name"
+            maxlength="100"
+        >
+    </div>
+
+    <div class="form-group">
+        <label for="customer_phone">Customer Phone Number</label>
+        <input
+            type="tel"
+            id="customer_phone"
+            name="customer_phone"
+            placeholder="Enter phone number"
+            maxlength="15"
+        >
+    </div>
+
+<hr>
 
     <table border="1" cellpadding="10" width="100%">
 
@@ -28,42 +80,34 @@
         <tbody id="billingRows">
 
             <tr class="bill-row">
-
                 <td>
                     <select name="product_id" class="product-select" required>
                         <option value="">Select Product</option>
 
                         {% for p in products %}
-                        <option value="{{ p.id }}" data-price="{{ p.price }}">
+                        <option
+                            value="{{ p.id }}"
+                            data-price="{{ p.price }}"
+                            data-barcode="{{ p.barcode or '' }}"
+                        >
                             {{ p.name }} (Stock: {{ p.stock }})
                         </option>
                         {% endfor %}
-
                     </select>
                 </td>
 
                 <td>
-                    <input
-                        type="number"
-                        name="quantity"
-                        class="quantity-input"
-                        min="1"
-                        step="1"
-                        value="1"
-                        required
-                    >
+                    <input type="number" name="quantity"
+                           class="quantity-input"
+                           min="1" step="1" value="1" required>
                 </td>
 
                 <td class="price-output">₹0.00</td>
-
                 <td class="subtotal-output">₹0.00</td>
 
                 <td>
-                    <button type="button" class="remove-row">
-                        Remove
-                    </button>
+                    <button type="button" class="remove-row">Remove</button>
                 </td>
-
             </tr>
 
         </tbody>
@@ -78,16 +122,15 @@
 
     <h2>Total Amount: ₹<span id="grandTotal">0.00</span></h2>
 
-    <button type="submit">
-        Save Bill
-    </button>
+    <button type="submit">Save Bill</button>
 
 </form>
 
+<br>
+
 <a href="{{ url_for('products') }}">Back to Products</a>
 
-
-<!-- Template for additional product rows -->
+<!-- TEMPLATE FOR ADDITIONAL ROWS -->
 
 <template id="rowTemplate">
 
@@ -98,55 +141,54 @@
                 <option value="">Select Product</option>
 
                 {% for p in products %}
-                <option value="{{ p.id }}" data-price="{{ p.price }}">
+                <option
+                    value="{{ p.id }}"
+                    data-price="{{ p.price }}"
+                    data-barcode="{{ p.barcode or '' }}"
+                >
                     {{ p.name }} (Stock: {{ p.stock }})
                 </option>
                 {% endfor %}
-
             </select>
         </td>
 
         <td>
-            <input
-                type="number"
-                name="quantity"
-                class="quantity-input"
-                min="1"
-                step="1"
-                value="1"
-                required
-            >
+            <input type="number" name="quantity"
+                   class="quantity-input"
+                   min="1" step="1" value="1" required>
         </td>
 
         <td class="price-output">₹0.00</td>
-
         <td class="subtotal-output">₹0.00</td>
 
         <td>
-            <button type="button" class="remove-row">
-                Remove
-            </button>
+            <button type="button" class="remove-row">Remove</button>
         </td>
 
     </tr>
 
 </template>
 
-
+<!-- BARCODE SCANNER LIBRARY -->
+<script src="https://unpkg.com/html5-qrcode"></script>
 <script>
 
 document.addEventListener("DOMContentLoaded", function () {
 
     const billingRows = document.getElementById("billingRows");
-
     const addRowButton = document.getElementById("addRow");
-
     const rowTemplate = document.getElementById("rowTemplate");
-
     const grandTotal = document.getElementById("grandTotal");
-
     const billingForm = document.getElementById("billingForm");
 
+    const startScannerButton = document.getElementById("startScanner");
+    const stopScannerButton = document.getElementById("stopScanner");
+    const scanMessage = document.getElementById("scanMessage");
+
+    let scanner = null;
+    let scannerRunning = false;
+    let lastScannedCode = "";
+    let lastScanTime = 0;
 
     function calculateTotal() {
 
@@ -155,13 +197,11 @@ document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".bill-row").forEach(function (row) {
 
             const select = row.querySelector(".product-select");
-
             const quantityInput = row.querySelector(".quantity-input");
 
             const selectedOption = select.options[select.selectedIndex];
 
             const price = Number(selectedOption.dataset.price) || 0;
-
             const quantity = Number(quantityInput.value) || 0;
 
             const subtotal = price * quantity;
@@ -180,8 +220,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
-    addRowButton.addEventListener("click", function () {
+    function addNewRow() {
 
         const newRow = rowTemplate.content.cloneNode(true);
 
@@ -189,8 +228,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         calculateTotal();
 
-    });
+        return billingRows.lastElementChild;
 
+    }
+
+    addRowButton.addEventListener("click", function () {
+
+        addNewRow();
+
+    });
 
     billingRows.addEventListener("change", function (event) {
 
@@ -203,7 +249,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-
     billingRows.addEventListener("input", function (event) {
 
         if (event.target.classList.contains("quantity-input")) {
@@ -211,7 +256,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
     });
-
 
     billingRows.addEventListener("click", function (event) {
 
@@ -231,6 +275,195 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
+    // FIND PRODUCT AFTER BARCODE SCAN
+
+    function findProductByBarcode(barcode) {
+        console.log("Scanned barcode:", barcode);
+        scanMessage.textContent = "Scanned: " + barcode;
+
+        const allSelects = document.querySelectorAll(".product-select");
+
+        let matchingOption = null;
+
+        for (const select of allSelects) {
+
+            for (const option of select.options) {
+
+                if (
+                    option.value &&
+                    option.dataset.barcode &&
+                    option.dataset.barcode.trim() === barcode.trim()
+                ) {
+                    matchingOption = option;
+                    break;
+                }
+
+            }
+
+            if (matchingOption) break;
+
+        }
+
+        if (!matchingOption) {
+
+            scanMessage.textContent =
+                "Product not found! Add this barcode to your product first.";
+
+            return;
+
+        }
+
+        // Find an empty billing row or create a new row
+
+        let targetRow = Array.from(
+            billingRows.querySelectorAll(".bill-row")
+        ).find(function (row) {
+
+            return !row.querySelector(".product-select").value;
+
+        });
+
+        if (!targetRow) {
+            targetRow = addNewRow();
+        }
+
+        const targetSelect = targetRow.querySelector(".product-select");
+
+        targetSelect.value = matchingOption.value;
+
+        // If the product is already in another billing row,
+        // increase its quantity instead of adding a duplicate row.
+
+        const existingRow = Array.from(
+            billingRows.querySelectorAll(".bill-row")
+        ).find(function (row) {
+
+            return row !== targetRow &&
+                row.querySelector(".product-select").value === matchingOption.value;
+
+        });
+
+        if (existingRow) {
+
+            const quantityInput =
+                existingRow.querySelector(".quantity-input");
+
+            quantityInput.value = Number(quantityInput.value) + 1;
+
+            targetRow.remove();
+
+        } else {
+
+            targetRow.querySelector(".quantity-input").value = 1;
+
+        }
+
+        calculateTotal();
+
+        scanMessage.textContent =
+            "Product added successfully: " + matchingOption.textContent.trim();
+
+    }
+
+    // START CAMERA SCANNER
+
+    startScannerButton.addEventListener("click", async function () {
+
+        if (typeof Html5Qrcode === "undefined") {
+
+            scanMessage.textContent =
+                "Scanner library could not load. Check your internet connection.";
+
+            return;
+
+        }
+
+        try {
+
+            if (!scanner) {
+                scanner = new Html5Qrcode("reader", {
+                    formatsToSupport: [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.CODE_128
+                    ]
+                });
+            }
+
+            await scanner.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 150 }
+                },
+
+                function (decodedText) {
+
+                    console.log("BARCODE DETECTED:", decodedText);
+
+                    const now = Date.now();
+
+                    if (
+                        decodedText === lastScannedCode &&
+                        now - lastScanTime < 2000
+                    ) {
+                        return;
+                    }
+
+                    lastScannedCode = decodedText;
+                    lastScanTime = now;
+
+                    scanMessage.textContent = "Barcode detected: " + decodedText;
+
+                    findProductByBarcode(decodedText);
+
+                },
+                function () {
+                    // Ignore unsuccessful frame scans.
+                }
+
+            );
+
+            scannerRunning = true;
+
+            startScannerButton.style.display = "none";
+            stopScannerButton.style.display = "inline-block";
+
+            scanMessage.textContent = "Camera scanner is running.";
+
+        } catch (error) {
+
+            scanMessage.textContent =
+                "Camera could not start. Allow camera permission and try again.";
+
+            console.error(error);
+
+        }
+
+    });
+
+    // STOP CAMERA SCANNER
+
+    stopScannerButton.addEventListener("click", async function () {
+
+        if (scanner && scannerRunning) {
+
+            await scanner.stop();
+
+            scannerRunning = false;
+
+            startScannerButton.style.display = "inline-block";
+            stopScannerButton.style.display = "none";
+
+            scanMessage.textContent = "Scanner stopped.";
+
+        }
+
+    });
+
+    // BILL VALIDATION
 
     billingForm.addEventListener("submit", function (event) {
 
@@ -240,7 +473,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         rows.forEach(function (row) {
 
-            const product = row.querySelector(".product-select").value;
+            const product =
+                row.querySelector(".product-select").value;
 
             const quantity = Number(
                 row.querySelector(".quantity-input").value
@@ -253,12 +487,14 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         if (!valid) {
+
             event.preventDefault();
+
             alert("Please select products and enter valid quantities.");
+
         }
 
     });
-
 
     calculateTotal();
 

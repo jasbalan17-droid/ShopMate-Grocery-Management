@@ -3,64 +3,219 @@
 
 {% block content %}
 
-<div class="home-container">
+<style>
+.billing-home {
+    min-height: 650px;
+    padding: 65px 6%;
+    border-radius: 22px;
+    overflow: hidden;
+    position: relative;
+    background:
+    linear-gradient(
+        90deg,
+        rgba(5, 15, 25, 0.92) 0%,
+        rgba(5, 15, 25, 0.65) 50%,
+        rgba(5, 15, 25, 0.15) 100%
+    ),
+    url("/static/billing-background.png");
 
-    <div class="home-content">
+    background-size: cover;
+    background-position: 75% center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
 
-        <p class="home-tag">SMART GROCERY MANAGEMENT SYSTEM</p>
+.billing-content {
+    max-width: 650px;
+    position: relative;
+    z-index: 1;
+}
 
-        <h1>Welcome to <span>ShopMate</span></h1>
+.billing-tag {
+    color: #65e6a3;
+    font-weight: 700;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+
+.billing-content h1 {
+    color: white;
+    font-size: clamp(34px, 5vw, 55px);
+    line-height: 1.15;
+    margin: 18px 0;
+}
+
+.billing-content h1 span {
+    color: #55e69a;
+}
+
+.billing-content h2 {
+    color: #e5f5ec;
+    font-size: 21px;
+    line-height: 1.5;
+}
+
+.billing-description {
+    color: #d0d9d7;
+    line-height: 1.8;
+    font-size: 16px;
+    margin: 20px 0 30px;
+}
+
+.billing-buttons {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.billing-btn {
+    display: inline-block;
+    padding: 14px 25px;
+    border-radius: 9px;
+    background: #25c878;
+    color: #071b13;
+    font-weight: bold;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.billing-btn:hover {
+    background: #61e6a0;
+    transform: translateY(-3px);
+}
+
+.billing-secondary {
+    background: transparent;
+    border: 1px solid #65e6a3;
+    color: white;
+}
+
+.billing-secondary:hover {
+    background: #65e6a3;
+    color: #071b13;
+}
+
+.billing-features {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-top: 28px;
+}
+
+.billing-feature {
+    background: #14231fe8;
+    border: 1px solid #315344;
+    border-radius: 14px;
+    padding: 22px;
+    color: white;
+    transition: 0.3s;
+}
+
+.billing-feature:hover {
+    transform: translateY(-5px);
+    border-color: #55e69a;
+}
+
+.billing-feature h3 {
+    color: #65e6a3;
+    font-size: 17px;
+}
+
+.billing-feature p {
+    color: #c8d6d0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+@media (max-width: 800px) {
+    .billing-home {
+        padding: 45px 22px;
+        background-position: 60% center;
+    }
+
+    .billing-features {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .billing-features {
+        grid-template-columns: 1fr;
+    }
+
+    .billing-buttons {
+        flex-direction: column;
+    }
+
+    .billing-btn {
+        text-align: center;
+    }
+}
+</style>
+
+<div class="billing-home">
+
+    <div class="billing-content">
+
+        <p class="billing-tag">SMART GROCERY BILLING & MANAGEMENT</p>
+
+        <h1>
+            Welcome to <span>ShopMate</span>
+        </h1>
 
         <h2>
-            Smart Shop Management and Freshness Assistant
-            for Grocery Stores
+            Smarter Billing. Better Stock Control.
+            Fresher Groceries.
         </h2>
 
-        <p class="home-description">
-            Manage your grocery store with ease.
-            Track products, monitor expiry dates,
-            manage billing and receive stock alerts
-            all in one place.
+        <p class="billing-description">
+            Create customer bills, scan product barcodes,
+            calculate totals automatically and update stock
+            instantly. Manage your entire grocery store
+            with one simple system.
         </p>
 
-        <div class="home-buttons">
-
-            <a href="{{ url_for('dashboard') }}" class="home-button">
-                Get Started →
+        <div class="billing-buttons">
+            <a href="{{ url_for('billing') }}" class="billing-btn">
+                Create a Bill →
             </a>
 
-            <a href="{{ url_for('products') }}" class="secondary-button">
-                View Products
+            <a href="{{ url_for('dashboard') }}" class="billing-btn billing-secondary">
+                Explore Dashboard
             </a>
-
-        </div>
-
-    </div>
-
-    <div class="home-features">
-
-        <div class="feature-card">
-            <h3>📦 Inventory Management</h3>
-            <p>Add, edit and manage grocery products.</p>
-        </div>
-
-        <div class="feature-card">
-            <h3>🧾 Smart Billing</h3>
-            <p>Create bills and automatically update stock.</p>
-        </div>
-
-        <div class="feature-card">
-            <h3>⏰ Freshness Alerts</h3>
-            <p>Monitor expiry dates and identify products to sell soon.</p>
-        </div>
-
-        <div class="feature-card">
-            <h3>📊 Stock Monitoring</h3>
-            <p>Track low-stock products and manage inventory.</p>
         </div>
 
     </div>
 
 </div>
 
+<div class="billing-features">
+
+    <div class="billing-feature">
+        <h3>🧾 Smart Billing</h3>
+        <p>Create bills and generate printable customer receipts.</p>
+    </div>
+
+    <div class="billing-feature">
+        <h3>📷 Barcode Scanner</h3>
+        <p>Scan products and add them quickly to your bill.</p>
+    </div>
+
+    <div class="billing-feature">
+        <h3>📦 Automatic Stock</h3>
+        <p>Update inventory automatically after every sale.</p>
+    </div>
+
+    <div class="billing-feature">
+        <h3>📊 Sales Reports</h3>
+        <p>Monitor daily sales and understand store performance.</p>
+    </div>
+
+</div>
+
 {% endblock %}
+

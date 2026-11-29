@@ -133,12 +133,24 @@ nav a:hover{color:var(--green);}
     color:var(--muted);
     font-size:15px;
 }
-.home-container{
-    padding:45px 25px;
-    background:linear-gradient(135deg,#14283a,#102d2b);
-    border:1px solid var(--border);
-    border-radius:18px;
-    text-align:center;
+
+.home-container {
+    min-height: 550px;
+    padding: 55px 25px;
+    background:
+        linear-gradient(
+            rgba(5, 15, 25, 0.65),
+            rgba(5, 15, 25, 0.65)
+        ),
+        url("/static/billing-background.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    text-align: center;
 }
 .home-content{max-width:750px;margin:20px auto;}
 .home-tag{
@@ -427,4 +439,342 @@ footer{
         print-color-adjust:exact;
     }
     .flash-message,.flash{display:none!important;}
+}
+
+/* HEADER LAYOUT UPDATE */
+
+.main-header {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 15px;
+}
+
+.logout-button {
+    background: #ef4444;
+    color: white !important;
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.logout-button:hover {
+    background: #dc2626;
+}
+
+.main-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 18px;
+    width: 100%;
+    padding-bottom: 10px;
+}
+
+.main-nav a {
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .header-top {
+        flex-wrap: wrap;
+    }
+
+    .main-nav {
+        gap: 14px;
+    }
+}
+
+/* SHOPMATE SIDEBAR DESIGN */
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 245px;
+    background: #0b1928;
+    border-right: 1px solid #263d50;
+    padding: 25px 16px;
+    display: flex;
+    flex-direction: column;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: white;
+    padding: 10px;
+    margin-bottom: 30px;
+}
+
+.sidebar-brand strong {
+    font-size: 23px;
+}
+
+.sidebar-brand strong span {
+    color: #10b981;
+}
+
+.sidebar-brand small {
+    display: block;
+    color: #9aafc0;
+    margin-top: 5px;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.menu-heading {
+    color: #8295a8;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    margin: 18px 10px 8px;
+}
+
+.sidebar-menu a,
+.sidebar-logout {
+    display: block;
+    padding: 12px;
+    border-radius: 8px;
+    color: #dce7f0;
+    text-decoration: none;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+.sidebar-menu a:hover {
+    background: #183247;
+    color: #34d399;
+    transform: translateX(3px);
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 25px;
+    border-top: 1px solid #263d50;
+}
+
+.sidebar-logout {
+    background: #351e27;
+    color: #f87171;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.sidebar-logout:hover {
+    background: #572630;
+}
+
+.sidebar-bottom small {
+    color: #8295a8;
+    padding-left: 10px;
+}
+
+.main-content {
+    margin-left: 265px;
+    width: calc(100% - 285px);
+    max-width: none;
+}
+
+.main-footer {
+    margin-left: 265px;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        bottom: auto;
+    }
+
+    .sidebar-menu {
+        max-height: 260px;
+        overflow-y: auto;
+    }
+
+    .sidebar-bottom {
+        margin-top: 15px;
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 15px;
+    }
+
+    .main-footer {
+        margin-left: 0;
+    }
+}
+
+/* =================================
+   SHOPMATE SIDEBAR TOGGLE
+================================= */
+
+/* SIDEBAR */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    height: 100vh;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+}
+
+.sidebar.closed {
+    transform: translateX(-100%);
+}
+
+/* TOGGLE BUTTON */
+.sidebar-toggle {
+    position: fixed;
+    top: 20px;
+    left: 275px;
+    z-index: 1100;
+    background: #14b8a6;
+    color: white;
+    border: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 20px;
+    cursor: pointer;
+    transition: left 0.3s ease, top 0.3s ease;
+}
+
+/* TOP NAVBAR */
+.top-navbar {
+    display: none;
+    width: 100%;
+    height: 70px;
+    background: #111b2b;
+    border-bottom: 1px solid #2b394c;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
+}
+
+.sidebar-collapsed .top-navbar {
+    display: flex;
+}
+
+/* BUTTON WHEN SIDEBAR IS CLOSED */
+.sidebar-collapsed .sidebar-toggle {
+    position: fixed;
+    top: 12px;
+    left: 15px;
+}
+
+/* CENTER LOGO */
+.top-center-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #20c982;
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.top-center-logo span {
+    color: white;
+}
+
+.top-center-logo small {
+    font-size: 10px;
+    color: #a1b0bd;
+}
+
+/* MAIN CONTENT */
+.main-content {
+    margin-left: 260px;
+    width: calc(100% - 260px);
+    max-width: none;
+    box-sizing: border-box;
+    transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+/* MAIN CONTENT WHEN SIDEBAR IS CLOSED */
+.sidebar-collapsed .main-content {
+    margin-left: 0;
+    width: 100%;
+}
+
+/* FOOTER */
+.main-footer {
+    margin-left: 260px;
+    transition: margin-left 0.3s ease;
+}
+
+.sidebar-collapsed .main-footer {
+    margin-left: 0;
+}
+
+/* DASHBOARD */
+.dashboard-container {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.dashboard-cards {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+    .dashboard-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 260px;
+        height: 100vh;
+        position: fixed;
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 15px;
+    }
+
+    .main-footer {
+        margin-left: 0;
+    }
+
+    .sidebar-toggle {
+        left: 275px;
+    }
+
+    .sidebar-collapsed .sidebar-toggle {
+        left: 15px;
+    }
 }

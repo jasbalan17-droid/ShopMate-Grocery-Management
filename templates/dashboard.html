@@ -35,26 +35,40 @@
 
 </div>
 
+
 <h2>Low Stock Alerts</h2>
 
-{% if low_stock %}
+{% if restock_suggestions %}
 
-<table border="1" cellpadding="8">
-    <tr>
-        <th>Product</th>
-        <th>Current Stock</th>
-        <th>Minimum Stock</th>
-    </tr>
+<div class="table-responsive">
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Current Stock</th>
+                <th>Minimum Stock</th>
+                <th>Suggested Purchase</th>
+                <th>Status</th>
+            </tr>
+        </thead>
 
-    {% for p in low_stock %}
-    <tr>
-        <td>{{ p.name }}</td>
-        <td>{{ p.stock }}</td>
-        <td>{{ p.min_stock }}</td>
-    </tr>
-    {% endfor %}
-
-</table>
+        <tbody>
+            {% for item in restock_suggestions %}
+            <tr>
+                <td>{{ item.product.name }}</td>
+                <td>{{ item.product.stock }}</td>
+                <td>{{ item.product.min_stock }}</td>
+                <td>
+                    <strong>{{ item.suggested_quantity }} units</strong>
+                </td>
+                <td>
+                    <span class="badge warning">Restock Needed</span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 
 {% else %}
 

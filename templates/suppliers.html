@@ -1,0 +1,42 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-head">
+    <h2>Supplier Management</h2>
+    <a href="{{ url_for('add_supplier') }}" class="btn">
+        + Add Supplier
+    </a>
+</div>
+
+<div class="card">
+    {% if suppliers %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for supplier in suppliers %}
+                <tr>
+                    <td>{{ supplier.name }}</td>
+                    <td>{{ supplier.phone }}</td>
+                    <td>{{ supplier.email or '-' }}</td>
+                    <td>{{ supplier.address or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No suppliers added yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

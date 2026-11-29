@@ -1,0 +1,66 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopMate - Admin Setup</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #071321;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        .setup-box {
+            width: 340px;
+            padding: 35px;
+            background: #142536;
+            border-radius: 16px;
+            text-align: center;
+        }
+        h1 span { color: #10b981; }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px;
+            margin: 10px 0;
+            border: 1px solid #405466;
+            border-radius: 8px;
+            background: #0b1b2b;
+            color: white;
+        }
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
+            border: 0;
+            border-radius: 8px;
+            background: #10b981;
+            color: #071321;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-box">
+        <h1>Shop<span>Mate</span></h1>
+        <h3>Create Admin Account</h3>
+
+        <form method="POST">
+            <input type="text" name="username"
+                   placeholder="Choose username" required>
+
+            <input type="password" name="password"
+                   placeholder="Choose password" required minlength="8">
+
+            <button type="submit">Create Account</button>
+        </form>
+    </div>
+</body>
+</html>
