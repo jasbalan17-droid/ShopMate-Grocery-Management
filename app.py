@@ -230,7 +230,10 @@ def temporary_password_reset():
         user = User.query.filter_by(username=username).first()
 
         if not user:
-            return "No account found with that username.", 404
+            usernames = User.query.with_entities(User.username).all()
+            return "Usernames in Render:\n" + "\n".join(
+                username[0] for username in usernames
+            ), 404
 
         user.set_password(new_password)
         db.session.commit()
