@@ -778,3 +778,22 @@ footer{
         left: 15px;
     }
 }
+
+/* MOBILE SIDEBAR MENU FIX */
+@media (max-width: 768px) {
+
+    .sidebar {
+        overflow-y: auto;
+    }
+
+    .sidebar-menu {
+        max-height: none;
+        overflow: visible;
+        flex: 0 0 auto;
+    }
+
+    .sidebar-bottom {
+        flex-shrink: 0;
+    }
+
+}
