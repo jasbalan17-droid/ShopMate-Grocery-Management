@@ -1,4 +1,5 @@
 import os
+import secrets
 from datetime import date, datetime, timedelta
 
 from dotenv import load_dotenv
@@ -203,6 +204,52 @@ def setup():
         return redirect(url_for("login"))
 
     return render_template("setup.html")
+# ---------------- TEMPORARY PASSWORD RESET ----------------
+
+@app.route("/temporary-password-reset", methods=["GET", "POST"])
+def temporary_password_reset():
+
+    reset_token = os.environ.get("ADMIN_RESET_TOKEN")
+
+    if not reset_token:
+        return "Password reset is not enabled.", 403
+
+    if request.method == "POST":
+
+        entered_token = request.form.get("token", "")
+
+        if not secrets.compare_digest(entered_token, reset_token):
+            return "Invalid reset token.", 403
+
+        username = request.form.get("username", "").strip()
+        new_password = request.form.get("password", "")
+
+        if len(new_password) < 8:
+            return "Password must contain at least 8 characters.", 400
+
+        user = User.query.filter_by(username=username).first()
+
+        if not user:
+            return "No account found with that username.", 404
+
+        user.set_password(new_password)
+        db.session.commit()
+
+        return "Password updated successfully! You can now log in."
+
+    return """
+    <h2>ShopMate Admin Password Reset</h2>
+    <form method="POST">
+        <p>Username:</p>
+        <input name="username" required>
+        <p>Reset token:</p>
+        <input name="token" required>
+        <p>New password:</p>
+        <input name="password" type="password" minlength="8" required>
+        <br><br>
+        <button type="submit">Reset Password</button>
+    </form>
+    """
 
 # ---------------- LOGIN ROUTE ----------------
 
@@ -243,7 +290,12 @@ def logout():
 @app.before_request
 def require_login():
 
-    allowed_pages = ["login", "setup", "static"]
+    allowed_pages = [
+    "login",
+    "setup",
+    "static",
+    "temporary_password_reset"
+    ]
 
     if request.endpoint not in allowed_pages:
         if not current_user.is_authenticated:
