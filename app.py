@@ -127,6 +127,42 @@ class Supplier(db.Model):
     address = db.Column(db.String(200))
     created_at = db.Column(db.DateTime, default=datetime.now)
 
+class PurchaseOrder(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    supplier_id = db.Column(
+        db.Integer,
+        db.ForeignKey("supplier.id"),
+        nullable=False
+    )
+    order_date = db.Column(db.DateTime, default=datetime.now)
+    total_amount = db.Column(db.Float, default=0)
+    status = db.Column(db.String(20), default="Pending")
+
+    supplier = db.relationship("Supplier")
+
+
+class PurchaseOrderItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("purchase_order.id"),
+        nullable=False
+    )
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product.id"),
+        nullable=False
+    )
+    quantity = db.Column(db.Integer, nullable=False)
+    purchase_price = db.Column(db.Float, nullable=False)
+
+    order = db.relationship(
+        "PurchaseOrder",
+        backref="items"
+    )
+    product = db.relationship("Product")
+
+
 # ---------------- EXPENSE MODEL ----------------
 
 class Expense(db.Model):
@@ -826,6 +862,99 @@ def add_supplier():
 
     return render_template("add_supplier.html")
 
+@app.route("/purchase-orders")
+def purchase_orders():
+    orders = PurchaseOrder.query.order_by(
+        PurchaseOrder.order_date.desc()
+    ).all()
+
+    suppliers = Supplier.query.order_by(Supplier.name).all()
+
+    products = Product.query.order_by(Product.name).all()
+
+    return render_template(
+        "purchase_orders.html",
+        orders=orders,
+        suppliers=suppliers,
+        products=products
+    )
+
+
+@app.route("/purchase-orders/create", methods=["POST"])
+def create_purchase_order():
+
+    supplier_id = request.form.get("supplier_id", type=int)
+    product_id = request.form.get("product_id", type=int)
+    quantity = request.form.get("quantity", type=int)
+    purchase_price = request.form.get("purchase_price", type=float)
+
+    if not supplier_id or not product_id:
+        flash("Please select a supplier and product.")
+        return redirect(url_for("purchase_orders"))
+
+    if quantity is None or quantity <= 0:
+        flash("Please enter a valid quantity.")
+        return redirect(url_for("purchase_orders"))
+
+    if purchase_price is None or purchase_price <= 0:
+        flash("Please enter a valid purchase price.")
+        return redirect(url_for("purchase_orders"))
+
+    supplier = db.session.get(Supplier, supplier_id)
+    product = db.session.get(Product, product_id)
+
+    if supplier is None or product is None:
+        flash("Selected supplier or product was not found.")
+        return redirect(url_for("purchase_orders"))
+
+    total = quantity * purchase_price
+
+    order = PurchaseOrder(
+        supplier_id=supplier_id,
+        total_amount=total,
+        status="Pending"
+    )
+
+    db.session.add(order)
+    db.session.flush()
+
+    order_item = PurchaseOrderItem(
+        order_id=order.id,
+        product_id=product_id,
+        quantity=quantity,
+        purchase_price=purchase_price
+    )
+
+    db.session.add(order_item)
+    db.session.commit()
+
+    flash("Purchase order created successfully!")
+    return redirect(url_for("purchase_orders"))
+
+
+@app.route("/purchase-orders/receive/<int:order_id>", methods=["POST"])
+def receive_purchase_order(order_id):
+
+    order = db.session.get(PurchaseOrder, order_id)
+
+    if order is None:
+        flash("Purchase order not found.")
+        return redirect(url_for("purchase_orders"))
+
+    if order.status == "Received":
+        flash("This order has already been received.")
+        return redirect(url_for("purchase_orders"))
+
+    for item in order.items:
+        item.product.stock += item.quantity
+        item.product.received_date = date.today()
+
+    order.status = "Received"
+
+    db.session.commit()
+
+    flash("Order received! Product stock updated successfully.")
+    return redirect(url_for("purchase_orders"))
 
 # ---------------- CREATE DATABASE TABLES ----------------
 

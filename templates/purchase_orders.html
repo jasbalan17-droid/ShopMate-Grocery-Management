@@ -1,0 +1,98 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-container">
+
+    <h1>Purchase Orders</h1>
+    <p>Manage supplier orders and incoming stock.</p>
+
+    <div class="form-card">
+
+        <h2>Create Purchase Order</h2>
+
+        <form method="POST" action="{{ url_for('create_purchase_order') }}">
+
+            <label>Select Supplier</label>
+            <select name="supplier_id" required>
+                <option value="">Choose Supplier</option>
+                {% for supplier in suppliers %}
+                <option value="{{ supplier.id }}">
+                    {{ supplier.name }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <label>Select Product</label>
+            <select name="product_id" required>
+                <option value="">Choose Product</option>
+                {% for product in products %}
+                <option value="{{ product.id }}">
+                    {{ product.name }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <label>Quantity</label>
+            <input type="number" name="quantity" min="1" required>
+
+            <label>Purchase Price (per item)</label>
+            <input type="number" name="purchase_price"
+                   min="0.01" step="0.01" required>
+
+            <button type="submit">Create Purchase Order</button>
+
+        </form>
+
+    </div>
+
+    <div class="table-container">
+
+        <h2>Purchase Order History</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Supplier</th>
+                    <th>Date</th>
+                    <th>Total Amount</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>{{ order.supplier.name }}</td>
+                    <td>{{ order.order_date.strftime('%d-%m-%Y') }}</td>
+                    <td>₹{{ "%.2f"|format(order.total_amount) }}</td>
+                    <td>{{ order.status }}</td>
+
+                    <td>
+                        {% if order.status == "Pending" %}
+                        <form method="POST"
+                            action="{{ url_for('receive_purchase_order', order_id=order.id) }}">
+                            <button type="submit">Receive Stock</button>
+                        </form>
+                        {% else %}
+                            Completed
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                   <td colspan="6">No purchase orders available.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
