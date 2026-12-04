@@ -16,6 +16,7 @@
 
     <hr>
 
+    
     <div class="receipt-details">
 
         <p>
@@ -33,8 +34,22 @@
             {{ sale.created_at.strftime("%I:%M %p") }}
         </p>
 
+        <hr>
+
+        <p>
+            <strong>Customer Name:</strong>
+            {{ sale.customer_name or "Walk-in Customer" }}
+        </p>
+
+        <p>
+            <strong>Phone Number:</strong>
+            {{ sale.customer_phone or "Not provided" }}
+        </p>
+
     </div>
 
+
+    
     <table class="receipt-table">
 
         <thead>
@@ -43,6 +58,8 @@
                 <th>Price</th>
                 <th>Qty</th>
                 <th>Subtotal</th>
+                <th>GST (%)</th>
+                <th>GST Amount</th>
             </tr>
         </thead>
 
@@ -55,6 +72,8 @@
                 <td>₹{{ "%.2f"|format(item.unit_price) }}</td>
                 <td>{{ item.quantity }}</td>
                 <td>₹{{ "%.2f"|format(item.subtotal) }}</td>
+                <td>{{ "%.2f"|format(item.gst_rate) }}%</td>
+                <td>₹{{ "%.2f"|format(item.gst_amount) }}</td>
             </tr>
 
             {% endfor %}
@@ -63,11 +82,24 @@
 
     </table>
 
+
     <div class="receipt-total">
+
+        <p>
+            <strong>Product Total:</strong>
+            ₹{{ "%.2f"|format(sale.items|sum(attribute='subtotal')) }}
+        </p>
+
+        <p>
+            <strong>Total GST:</strong>
+            ₹{{ "%.2f"|format(sale.items|sum(attribute='gst_amount')) }}
+        </p>
+
         <h2>
             Grand Total:
             ₹{{ "%.2f"|format(sale.total) }}
         </h2>
+
     </div>
 
     <div class="receipt-footer">

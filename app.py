@@ -1,6 +1,8 @@
+from sqlalchemy import inspect, text
 import os
 import secrets
 from datetime import date, datetime, timedelta
+
 
 from dotenv import load_dotenv
 from flask import (
@@ -90,6 +92,8 @@ class Product(db.Model):
     category = db.Column(db.String(50))
 
     price = db.Column(db.Float, nullable=False)
+
+    gst_rate = db.Column(db.Float, nullable=False, default=0)
 
     stock = db.Column(db.Integer, nullable=False)
 
@@ -209,10 +213,10 @@ class SaleItem(db.Model):
     quantity = db.Column(db.Integer, nullable=False)
 
     subtotal = db.Column(db.Float, nullable=False)
-    # Create database tables when the application starts
-with app.app_context():
-    db.create_all()
 
+    gst_rate = db.Column(db.Float, nullable=False, default=0)
+
+    gst_amount = db.Column(db.Float, nullable=False, default=0)
 # ---------------- ADMIN ACCOUNT SETUP ----------------
 
 @app.route("/setup", methods=["GET", "POST"])
@@ -410,6 +414,7 @@ def products():
 
 # ---------------- ADD PRODUCT ----------------
 
+
 @app.route("/products/add", methods=["GET", "POST"])
 def add_product():
 
@@ -422,6 +427,7 @@ def add_product():
 
         try:
             price = float(request.form.get("price", ""))
+            gst_rate = float(request.form.get("gst_rate", "0"))
             stock = int(request.form.get("stock", ""))
             min_stock = int(request.form.get("min_stock") or 5)
 
@@ -434,8 +440,12 @@ def add_product():
             flash("Please enter valid product details.")
             return render_template("add_product.html")
 
-        if not name or price <= 0 or stock < 0 or min_stock < 0:
-            flash("Enter a valid name, positive price and valid stock.")
+        if (
+            not name or price <= 0 or
+            gst_rate < 0 or gst_rate > 100 or
+            stock < 0 or min_stock < 0
+        ):
+            flash("Enter valid product details and GST rate.")
             return render_template("add_product.html")
 
         if barcode and Product.query.filter_by(barcode=barcode).first():
@@ -447,6 +457,7 @@ def add_product():
             barcode=barcode,
             category=category,
             price=price,
+            gst_rate=gst_rate,
             stock=stock,
             min_stock=min_stock,
             expiry_date=expiry
@@ -460,10 +471,12 @@ def add_product():
 
     return render_template("add_product.html")
 
+
 # ---------------- EDIT PRODUCT ----------------
 
 
 # ---------------- EDIT PRODUCT ----------------
+
 
 @app.route("/products/edit/<int:product_id>", methods=["GET", "POST"])
 def edit_product(product_id):
@@ -479,6 +492,7 @@ def edit_product(product_id):
 
         try:
             price = float(request.form.get("price", ""))
+            gst_rate = float(request.form.get("gst_rate", "0"))
             stock = int(request.form.get("stock", ""))
             min_stock = int(request.form.get("min_stock") or 5)
 
@@ -494,8 +508,12 @@ def edit_product(product_id):
                 product=product
             )
 
-        if not name or price <= 0 or stock < 0 or min_stock < 0:
-            flash("Enter a valid name, positive price and valid stock.")
+        if (
+            not name or price <= 0 or
+            gst_rate < 0 or gst_rate > 100 or
+            stock < 0 or min_stock < 0
+        ):
+            flash("Enter valid product details and GST rate.")
             return render_template(
                 "edit_product.html",
                 product=product
@@ -517,6 +535,7 @@ def edit_product(product_id):
         product.barcode = barcode
         product.category = category
         product.price = price
+        product.gst_rate = gst_rate
         product.stock = stock
         product.min_stock = min_stock
         product.expiry_date = expiry
@@ -530,6 +549,7 @@ def edit_product(product_id):
         "edit_product.html",
         product=product
     )
+
 
 
 
@@ -549,6 +569,7 @@ def delete_product(product_id):
     return redirect(url_for("products"))
 
 # ---------------- BILLING SYSTEM ----------------
+
 
 @app.route("/billing", methods=["GET", "POST"])
 def billing():
@@ -607,10 +628,17 @@ def billing():
 
             products_to_sell.append((product, qty))
 
-        # Create bill and reduce stock
+        # Create bill and calculate GST
         try:
 
-            sale = Sale(total=0)
+            customer_name = request.form.get("customer_name", "").strip()
+            customer_phone = request.form.get("customer_phone", "").strip()
+
+            sale = Sale(
+                total=0,
+                customer_name=customer_name or None,
+                customer_phone=customer_phone or None
+            )
 
             db.session.add(sale)
             db.session.flush()
@@ -619,7 +647,15 @@ def billing():
 
             for product, qty in products_to_sell:
 
+                # Calculate product subtotal
                 subtotal = product.price * qty
+
+                # Calculate GST
+                gst_rate = product.gst_rate or 0
+                gst_amount = subtotal * gst_rate / 100
+
+                # Final amount including GST
+                item_total = subtotal + gst_amount
 
                 item = SaleItem(
                     sale_id=sale.id,
@@ -627,28 +663,34 @@ def billing():
                     product_name=product.name,
                     unit_price=product.price,
                     quantity=qty,
-                    subtotal=subtotal
+                    subtotal=subtotal,
+                    gst_rate=gst_rate,
+                    gst_amount=gst_amount
                 )
 
                 db.session.add(item)
 
+                # Reduce stock
                 product.stock -= qty
 
-                bill_total += subtotal
+                # Include GST in final bill
+                bill_total += item_total
 
-            sale.total = bill_total
+            sale.total = round(bill_total, 2)
 
             db.session.commit()
 
             flash("Bill saved successfully!")
 
             return redirect(
-            url_for("receipt", sale_id=sale.id)
+                url_for("receipt", sale_id=sale.id)
             )
 
-        except Exception:
+        except Exception as e:
 
             db.session.rollback()
+
+            print("Billing Error:", e)
 
             flash("Unable to save bill. Please try again.")
 
@@ -958,8 +1000,44 @@ def receive_purchase_order(order_id):
 
 # ---------------- CREATE DATABASE TABLES ----------------
 
+
+# Create database tables when the application starts
 with app.app_context():
     db.create_all()
+
+    # Add GST column to Product table
+    columns = {
+        column["name"]
+        for column in inspect(db.engine).get_columns("product")
+    }
+
+    if "gst_rate" not in columns:
+        with db.engine.begin() as connection:
+            connection.execute(text(
+                "ALTER TABLE product "
+                "ADD COLUMN gst_rate FLOAT NOT NULL DEFAULT 0"
+            ))
+
+    # Add GST columns to SaleItem table
+    sale_item_columns = {
+        column["name"]
+        for column in inspect(db.engine).get_columns("sale_item")
+    }
+
+    with db.engine.begin() as connection:
+
+        if "gst_rate" not in sale_item_columns:
+            connection.execute(text(
+                "ALTER TABLE sale_item "
+                "ADD COLUMN gst_rate FLOAT NOT NULL DEFAULT 0"
+            ))
+
+        if "gst_amount" not in sale_item_columns:
+            connection.execute(text(
+                "ALTER TABLE sale_item "
+                "ADD COLUMN gst_amount FLOAT NOT NULL DEFAULT 0"
+            ))
+
 
 # ---------------- EXPENSE ROUTES ----------------
 

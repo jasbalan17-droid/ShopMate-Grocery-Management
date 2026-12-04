@@ -30,6 +30,15 @@
         <label>Price (₹)</label>
         <input type="number" name="price"
                step="0.01" min="0.01" required>
+       
+        <label>GST Rate (%)</label>
+        <select name="gst_rate" required>
+              <option value="0">0% - Exempt / Nil</option>
+              <option value="5">5%</option>
+              <option value="12">12%</option>
+              <option value="18">18%</option>
+              <option value="28">28%</option>
+        </select>
 
         <label>Stock Quantity</label>
         <input type="number" name="stock"
